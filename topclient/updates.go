@@ -427,6 +427,23 @@ func httpGetBytes(u string, limit int64) ([]byte, error) {
 	return b, err
 }
 
+// beginUpdate serializes all update installation paths (downloaded and user-picked files).
+func beginUpdate() bool {
+	upd.mu.Lock()
+	defer upd.mu.Unlock()
+	if upd.busy {
+		return false
+	}
+	upd.busy = true
+	return true
+}
+
+func endUpdate() {
+	upd.mu.Lock()
+	upd.busy = false
+	upd.mu.Unlock()
+}
+
 func updateRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/update", func(w http.ResponseWriter, r *http.Request) {
 		jsonOut(w, updateStatus(r.URL.Query().Get("force") == "1"))
@@ -436,15 +453,11 @@ func updateRoutes(mux *http.ServeMux) {
 			jsonErr(w, errors.New("updates work in the Windows app"))
 			return
 		}
-		upd.mu.Lock()
-		if upd.busy {
-			upd.mu.Unlock()
-			jsonErr(w, errors.New("already updating"))
+		if !beginUpdate() {
+			jsonErr(w, errors.New("another update is already in progress"))
 			return
 		}
-		upd.busy = true
-		upd.mu.Unlock()
-		defer func() { upd.mu.Lock(); upd.busy = false; upd.mu.Unlock() }()
+		defer endUpdate()
 		path, err := downloadUpdate()
 		task.end(nil)
 		if err != nil {
@@ -463,13 +476,21 @@ func updateRoutes(mux *http.ServeMux) {
 			jsonErr(w, errors.New("updates work in the Windows app"))
 			return
 		}
+		if !beginUpdate() {
+			jsonErr(w, errors.New("another update is already in progress"))
+			return
+		}
+		defer endUpdate()
 		data, err := io.ReadAll(io.LimitReader(r.Body, 200<<20+1))
 		if err != nil || !looksLikeExe(data) {
 			jsonErr(w, errors.New("pick the new TopClient.exe"))
 			return
 		}
 		dir := filepath.Join(dataDir, "updates")
-		os.MkdirAll(dir, 0o755)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			jsonErr(w, err)
+			return
+		}
 		path := filepath.Join(dir, "TopClient-from-file.exe")
 		if err := os.WriteFile(path, data, 0o755); err != nil {
 			jsonErr(w, err)
