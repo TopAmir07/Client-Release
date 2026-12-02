@@ -133,17 +133,27 @@ func installApp(desktop bool) error {
 	}
 	k, err := regCreate(uninstallSubkey)
 	if err != nil {
-		return nil // the Start menu entry works anyway; only the "Installed apps" entry is missing
+		logf("TopClient installed, but Windows could not create the Installed apps registry entry: %v", err)
+		return nil // the launcher and Start menu shortcut are installed; only the optional listing is missing
 	}
 	defer regClose(k)
-	regSetString(k, "DisplayName", "TopClient")
-	regSetString(k, "DisplayIcon", inst+",0")
-	regSetString(k, "DisplayVersion", AppVersion)
-	regSetString(k, "Publisher", "TopAmir_")
-	regSetString(k, "InstallLocation", installDir())
-	regSetString(k, "UninstallString", `"`+inst+`" --uninstall`)
-	regSetDWORD(k, "NoModify", 1)
-	regSetDWORD(k, "NoRepair", 1)
+	registryValues := []error{
+		regSetString(k, "DisplayName", "TopClient"),
+		regSetString(k, "DisplayIcon", inst+",0"),
+		regSetString(k, "DisplayVersion", AppVersion),
+		regSetString(k, "Publisher", "TopAmir_"),
+		regSetString(k, "InstallLocation", installDir()),
+		regSetString(k, "UninstallString", `"`+inst+`" --uninstall`),
+		regSetDWORD(k, "NoModify", 1),
+		regSetDWORD(k, "NoRepair", 1),
+	}
+	for _, setErr := range registryValues {
+		if setErr != nil {
+			regDelete(uninstallSubkey)
+			logf("TopClient installed, but its optional Installed apps registry entry could not be completed: %v", setErr)
+			break
+		}
+	}
 	return nil
 }
 
@@ -202,18 +212,45 @@ func regCreate(sub string) (uintptr, error) {
 
 func regClose(k uintptr) { pRegCloseKey.Call(k) }
 
-func regSetString(k uintptr, name, val string) {
-	n, _ := syscall.UTF16PtrFromString(name)
-	v, _ := syscall.UTF16FromString(val)
-	pRegSetValueEx.Call(k, uintptr(unsafe.Pointer(n)), 0, 1 /*REG_SZ*/, uintptr(unsafe.Pointer(&v[0])), uintptr(len(v)*2))
+func regSetString(k uintptr, name, val string) error {
+	n, err := syscall.UTF16PtrFromString(name)
+	if err != nil {
+		return err
+	}
+	v, err := syscall.UTF16FromString(val)
+	if err != nil {
+		return err
+	}
+	if len(v) == 0 {
+		return errors.New("empty registry string")
+	}
+	r, _, _ := pRegSetValueEx.Call(k, uintptr(unsafe.Pointer(n)), 0, 1 /*REG_SZ*/, uintptr(unsafe.Pointer(&v[0])), uintptr(len(v)*2))
+	if r != 0 {
+		return syscall.Errno(r)
+	}
+	return nil
 }
 
-func regSetDWORD(k uintptr, name string, val uint32) {
-	n, _ := syscall.UTF16PtrFromString(name)
-	pRegSetValueEx.Call(k, uintptr(unsafe.Pointer(n)), 0, 4 /*REG_DWORD*/, uintptr(unsafe.Pointer(&val)), 4)
+func regSetDWORD(k uintptr, name string, val uint32) error {
+	n, err := syscall.UTF16PtrFromString(name)
+	if err != nil {
+		return err
+	}
+	r, _, _ := pRegSetValueEx.Call(k, uintptr(unsafe.Pointer(n)), 0, 4 /*REG_DWORD*/, uintptr(unsafe.Pointer(&val)), 4)
+	if r != 0 {
+		return syscall.Errno(r)
+	}
+	return nil
 }
 
-func regDelete(sub string) {
-	p, _ := syscall.UTF16PtrFromString(sub)
-	pRegDeleteTree.Call(hkeyCurrentUser, uintptr(unsafe.Pointer(p)))
+func regDelete(sub string) error {
+	p, err := syscall.UTF16PtrFromString(sub)
+	if err != nil {
+		return err
+	}
+	r, _, _ := pRegDeleteTree.Call(hkeyCurrentUser, uintptr(unsafe.Pointer(p)))
+	if r != 0 && syscall.Errno(r) != syscall.ERROR_FILE_NOT_FOUND {
+		return syscall.Errno(r)
+	}
+	return nil
 }
