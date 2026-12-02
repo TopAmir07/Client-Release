@@ -67,3 +67,34 @@ func TestReleaseTagValidation(t *testing.T) {
 		}
 	}
 }
+
+
+func TestUpdateLockSerializesInstallPaths(t *testing.T) {
+	upd.mu.Lock()
+	oldBusy := upd.busy
+	upd.busy = false
+	upd.mu.Unlock()
+	defer func() {
+		upd.mu.Lock()
+		upd.busy = oldBusy
+		upd.mu.Unlock()
+	}()
+
+	if !beginUpdate() {
+		t.Fatal("first update should acquire the lock")
+	}
+	if beginUpdate() {
+		t.Fatal("second simultaneous update must be rejected")
+	}
+	if !upd.busy {
+		t.Fatal("update lock should remain busy")
+	}
+	endUpdate()
+	if upd.busy {
+		t.Fatal("update lock should be released")
+	}
+	if !beginUpdate() {
+		t.Fatal("a later update should be allowed after release")
+	}
+	endUpdate()
+}
