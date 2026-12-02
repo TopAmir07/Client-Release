@@ -220,10 +220,19 @@ func swapAndRestart(newExe string) error {
 	}
 	done := make(chan error, 1)
 	go func() { done <- test.Wait() }()
+	timer := time.NewTimer(15 * time.Second)
+	defer timer.Stop()
 	select {
-	case <-done:
-	case <-time.After(15 * time.Second):
-		test.Process.Kill()
+	case waitErr := <-done:
+		if waitErr != nil {
+			os.Remove(newExe)
+			return fmt.Errorf("the new version failed its Windows start test (%v), so the update was stopped. Your launcher is unchanged", waitErr)
+		}
+	case <-timer.C:
+		_ = test.Process.Kill()
+		<-done
+		os.Remove(newExe)
+		return errors.New("the new version took too long to pass its Windows start test, so the update was stopped. Your launcher is unchanged")
 	}
 	// 2. Swap it in, keeping the old one next to it until the new one has started.
 	var swapped []string
