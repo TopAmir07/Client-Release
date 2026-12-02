@@ -259,7 +259,10 @@ func swapAndRestart(newExe string) error {
 	}
 	inst := installedExe()
 	if exists(inst) && !strings.EqualFold(filepath.Clean(inst), filepath.Clean(self)) {
-		replace(inst)
+		if err := replace(inst); err != nil {
+			rollback()
+			return fmt.Errorf("couldn't update the installed copy: %v; the previous launcher was restored", err)
+		}
 	}
 	os.Remove(newExe)
 	cmd := exec.Command(self, "--updated")
