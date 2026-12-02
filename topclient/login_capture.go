@@ -46,6 +46,9 @@ func wsDial(raw string) (*wsConn, error) {
 	if err != nil {
 		return nil, err
 	}
+	if u.Scheme != "ws" || u.User != nil {
+		return nil, errors.New("refusing invalid debug connection")
+	}
 	if h := u.Hostname(); h != "127.0.0.1" && h != "localhost" {
 		return nil, errors.New("refusing non-local debug connection")
 	}
@@ -172,6 +175,22 @@ var (
 	loginWinCmd *exec.Cmd
 )
 
+// isExpectedOAuthRedirect accepts only the exact HTTPS redirect endpoint and a non-empty
+// authorization code. A prefix match alone could accept a lookalike path.
+func isExpectedOAuthRedirect(raw, prefix string) bool {
+	want, err := url.Parse(prefix)
+	if err != nil {
+		return false
+	}
+	got, err := url.Parse(raw)
+	if err != nil || got.Scheme != "https" || got.User != nil || got.Hostname() == "" {
+		return false
+	}
+	return strings.EqualFold(got.Hostname(), want.Hostname()) &&
+		got.Port() == want.Port() && got.EscapedPath() == want.EscapedPath() &&
+		got.Query().Get("code") != ""
+}
+
 // captureRedirect opens startURL in a launcher-only browser window and returns
 // the first address that starts with prefix and contains "code=".
 func captureRedirect(ctx context.Context, startURL, prefix string, extra []string) (string, error) {
@@ -257,7 +276,7 @@ func captureRedirect(ctx context.Context, startURL, prefix string, extra []strin
 
 	found := make(chan string, 1)
 	check := func(u string) {
-		if strings.HasPrefix(u, prefix) && strings.Contains(u, "code=") {
+		if isExpectedOAuthRedirect(u, prefix) {
 			select {
 			case found <- u:
 			default:
