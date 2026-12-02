@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
 	"sort"
 	"strconv"
 	"strings"
@@ -294,11 +295,20 @@ func launch(p *Profile, deep, another bool) error {
 		return errors.New("Another install is in progress")
 	}
 	go func() {
+		var taskErr error
+		// A panic in launch preparation must not leave the launcher stuck in
+		// "Preparing" forever. Record a useful diagnostic and always finish the task.
+		defer func() {
+			if recovered := recover(); recovered != nil {
+				logf("panic while launching profile %s: %v\\n%s", p.ID, recovered, debug.Stack())
+				taskErr = errors.New("TopClient caught an internal error while preparing Minecraft. See launcher.log for details.")
+			}
+			task.end(taskErr)
+		}()
 		ctx, cancel := context.WithCancel(context.Background())
 		launchCancel = cancel
 		defer cancel()
-		err := doLaunch(ctx, p, deep, key)
-		task.end(err)
+		taskErr = doLaunch(ctx, p, deep, key)
 	}()
 	return nil
 }
