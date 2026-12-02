@@ -258,3 +258,12 @@ body:not(.corners-round):not(.corners-square) .sc-tc, body:not(.corners-round):n
 #updBtn.pri { box-shadow: 0 0 0 1px var(--acg, currentColor), 0 0 18px -4px var(--acg, currentColor); }
 .modal.upd { max-width: 520px; }
 .modal.upd .updnotes { max-height: 240px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: inherit; font-size: 13px; line-height: 1.5; margin: 12px 0 4px; padding: 12px 14px; border-radius: 10px; background: rgba(255, 255, 255, .05); }
+
+
+/* Quick theme presets on the Play screen */
+.sc-themes { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin:12px 0 2px; }
+.sc-themes > span { color:var(--dim); font:600 9px var(--disp); letter-spacing:.16em; margin-right:3px; }
+.sc-themes button { display:inline-flex; align-items:center; gap:6px; height:26px; padding:0 9px; color:var(--mut); background:color-mix(in srgb,var(--s1) 78%,transparent); border:1px solid var(--line); border-radius:4px; font-size:10.5px; transition:color .15s,border-color .15s,background .15s; }
+.sc-themes button:hover,.sc-themes button.on { color:var(--tx); border-color:var(--ac); background:var(--acs); }
+.sc-themes button i { width:9px; height:9px; border-radius:50%; box-shadow:0 0 0 1px rgba(255,255,255,.16); }
+@media (max-width:760px) { .sc-themes { gap:4px; } .sc-themes > span { width:100%; } }
