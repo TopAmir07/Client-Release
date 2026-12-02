@@ -607,6 +607,29 @@ func javaPlatform() string {
 	return "linux"
 }
 
+func javaRuntimeReady(exe string) bool {
+	if st, err := os.Stat(exe); err != nil || st.IsDir() {
+		return false
+	}
+	if runtime.GOOS != "windows" {
+		return true
+	}
+	// javaw.exe loads java.dll beside itself, which in turn needs the VM DLL.
+	// Checking only javaw.exe caused Windows to show "could not find java.dll"
+	// when a runtime download was incomplete or a stale marker was left behind.
+	bin := filepath.Dir(exe)
+	for _, required := range []string{
+		filepath.Join(bin, "java.dll"),
+		filepath.Join(bin, "server", "jvm.dll"),
+	} {
+		st, err := os.Stat(required)
+		if err != nil || st.IsDir() || st.Size() == 0 {
+			return false
+		}
+	}
+	return true
+}
+
 func installJava(ctx context.Context, component string, deep bool) (string, error) {
 	if component == "" {
 		component = "jre-legacy"
@@ -619,12 +642,11 @@ func installJava(ctx context.Context, component string, deep bool) (string, erro
 	}
 	marker := filepath.Join(root, ".installed")
 
-	// Fast path: Java checked within the last 3 days -> no network request at all.
+	// Fast path: reuse only a complete runtime. A missing java.dll/jvm.dll
+	// forces a repair instead of launching a broken javaw.exe.
 	if !deep {
-		if st, err := os.Stat(marker); err == nil && time.Since(st.ModTime()) < 72*time.Hour {
-			if _, e := os.Stat(exe); e == nil {
-				return exe, nil
-			}
+		if st, err := os.Stat(marker); err == nil && time.Since(st.ModTime()) < 72*time.Hour && javaRuntimeReady(exe) {
+			return exe, nil
 		}
 	}
 	task.set("Checking Java", 0, 0)
@@ -635,10 +657,10 @@ func installJava(ctx context.Context, component string, deep bool) (string, erro
 		} `json:"manifest"`
 	}
 	if err := getJSON(javaRuntimeURL, &all); err != nil {
-		if _, e := os.Stat(exe); e == nil {
-			return exe, nil // offline but already installed
+		if javaRuntimeReady(exe) {
+			return exe, nil // offline but already installed and complete
 		}
-		return "", err
+		return "", fmt.Errorf("Java runtime is incomplete and cannot be repaired while offline: %w", err)
 	}
 	entries := all[javaPlatform()][component]
 	if len(entries) == 0 {
@@ -646,7 +668,7 @@ func installJava(ctx context.Context, component string, deep bool) (string, erro
 	}
 	mf := entries[0].Manifest
 	if b, err := os.ReadFile(marker); err == nil && string(b) == mf.SHA1 && !deep {
-		if _, e := os.Stat(exe); e == nil {
+		if javaRuntimeReady(exe) {
 			now := time.Now()
 			os.Chtimes(marker, now, now)
 			return exe, nil
@@ -689,7 +711,12 @@ func installJava(ctx context.Context, component string, deep bool) (string, erro
 	for _, e := range execs {
 		os.Chmod(e, 0o755)
 	}
-	os.WriteFile(marker, []byte(mf.SHA1), 0o644)
+	if !javaRuntimeReady(exe) {
+		return "", fmt.Errorf("official Java runtime %s was downloaded but is incomplete (missing javaw.exe, java.dll or jvm.dll); try Repair", component)
+	}
+	if err := os.WriteFile(marker, []byte(mf.SHA1), 0o644); err != nil {
+		return "", fmt.Errorf("could not save Java runtime marker: %w", err)
+	}
 	return exe, nil
 }
 
