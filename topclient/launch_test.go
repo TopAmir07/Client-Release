@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -108,5 +110,33 @@ func TestMCMatches(t *testing.T) {
 		if mcMatches(k[0], k[1]) != want {
 			t.Errorf("%v want %v", k, want)
 		}
+	}
+}
+
+
+func TestJavaRuntimeFilesReady(t *testing.T) {
+	root := t.TempDir()
+	bin := filepath.Join(root, "bin")
+	exe := filepath.Join(bin, "javaw.exe")
+	if err := os.MkdirAll(filepath.Join(bin, "server"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(exe, []byte("java"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if javaRuntimeFilesReady(exe, true) {
+		t.Fatal("incomplete Windows runtime was accepted")
+	}
+	if err := os.WriteFile(filepath.Join(bin, "java.dll"), []byte("java vm"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(bin, "server", "jvm.dll"), []byte("jvm"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if !javaRuntimeFilesReady(exe, true) {
+		t.Fatal("complete Windows runtime was rejected")
+	}
+	if javaRuntimeFilesReady(filepath.Join(root, "missing.exe"), false) {
+		t.Fatal("missing Java executable was accepted")
 	}
 }
