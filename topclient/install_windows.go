@@ -82,7 +82,9 @@ func installApp(desktop bool) error {
 	}
 	inst := installedExe()
 	if !strings.EqualFold(filepath.Clean(self), filepath.Clean(inst)) {
-		os.MkdirAll(installDir(), 0o755)
+		if err := os.MkdirAll(installDir(), 0o755); err != nil {
+			return err
+		}
 		in, err := os.Open(self)
 		if err != nil {
 			return err
@@ -93,22 +95,30 @@ func installApp(desktop bool) error {
 			in.Close()
 			return err
 		}
-		_, err = io.Copy(out, in)
-		in.Close()
-		out.Close()
-		if err != nil {
+		_, copyErr := io.Copy(out, in)
+		inErr := in.Close()
+		outErr := out.Close()
+		if copyErr != nil || inErr != nil || outErr != nil {
 			os.Remove(tmp)
-			return err
+			return errors.Join(copyErr, inErr, outErr)
 		}
 		os.Remove(inst + ".old")
+		hadInstalled := false
 		if exists(inst) {
 			// a running copy can be renamed but not overwritten
 			if err := os.Rename(inst, inst+".old"); err != nil {
 				os.Remove(tmp)
 				return errors.New("close the installed TopClient first, then try again")
 			}
+			hadInstalled = true
 		}
 		if err := os.Rename(tmp, inst); err != nil {
+			if hadInstalled {
+				if restoreErr := os.Rename(inst+".old", inst); restoreErr != nil {
+					return fmt.Errorf("install failed (%v) and the previous launcher could not be restored (%v)", err, restoreErr)
+				}
+			}
+			os.Remove(tmp)
 			return err
 		}
 	}
@@ -146,8 +156,17 @@ func uninstallApp() {
 	if strings.EqualFold(filepath.Base(dir), "TopClient") {
 		// A running exe can't be deleted, but it can be moved: park it in the Windows temp
 		// folder (cleaned up by Windows), then remove the install folder.
-		if self, err := os.Executable(); err == nil && strings.HasPrefix(strings.ToLower(self), strings.ToLower(dir)) {
-			os.Rename(self, filepath.Join(os.TempDir(), "TopClient-removed-"+strconv.FormatInt(time.Now().Unix(), 10)+".exe"))
+		if self, err := os.Executable(); err == nil {
+			dirAbs, dirErr := filepath.Abs(dir)
+			selfAbs, selfErr := filepath.Abs(self)
+			if dirErr == nil && selfErr == nil {
+				rel, relErr := filepath.Rel(dirAbs, selfAbs)
+				inside := relErr == nil && rel != "." && rel != ".." &&
+					!strings.HasPrefix(rel, ".."+string(os.PathSeparator))
+				if inside {
+					_ = os.Rename(self, filepath.Join(os.TempDir(), "TopClient-removed-"+strconv.FormatInt(time.Now().Unix(), 10)+".exe"))
+				}
+			}
 		}
 		os.RemoveAll(dir)
 	}
