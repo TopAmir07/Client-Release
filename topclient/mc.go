@@ -607,16 +607,17 @@ func javaPlatform() string {
 	return "linux"
 }
 
-func javaRuntimeReady(exe string) bool {
-	if st, err := os.Stat(exe); err != nil || st.IsDir() {
+func javaRuntimeFilesReady(exe string, windows bool) bool {
+	st, err := os.Stat(exe)
+	if err != nil || st.IsDir() || st.Size() == 0 {
 		return false
 	}
-	if runtime.GOOS != "windows" {
+	if !windows {
 		return true
 	}
-	// javaw.exe loads java.dll beside itself, which in turn needs the VM DLL.
-	// Checking only javaw.exe caused Windows to show "could not find java.dll"
-	// when a runtime download was incomplete or a stale marker was left behind.
+	// Windows Java needs the VM DLLs beside/in the runtime bin directory.
+	// This check also applies to a user-configured Java path: an executable
+	// without its matching DLLs causes the Windows "could not find java.dll" dialog.
 	bin := filepath.Dir(exe)
 	for _, required := range []string{
 		filepath.Join(bin, "java.dll"),
@@ -628,6 +629,10 @@ func javaRuntimeReady(exe string) bool {
 		}
 	}
 	return true
+}
+
+func javaRuntimeReady(exe string) bool {
+	return javaRuntimeFilesReady(exe, runtime.GOOS == "windows")
 }
 
 func installJava(ctx context.Context, component string, deep bool) (string, error) {
@@ -831,6 +836,12 @@ func buildCommand(ctx context.Context, p *Profile, acc *Account, deep bool, game
 		component = v.JavaVersion.Component
 	}
 	java := strings.TrimSpace(settingString("javaPath"))
+	if java != "" && runtime.GOOS == "windows" && !javaRuntimeFilesReady(java, true) {
+		// A stale/custom Java path must not bypass runtime validation. Fall back
+		// to TopClient's managed Mojang runtime rather than showing java.dll errors.
+		task.set("Repairing Java runtime", 0, 0)
+		java = ""
+	}
 	if java == "" {
 		java, err = installJava(ctx, component, deep)
 		if err != nil {
