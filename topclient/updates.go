@@ -110,7 +110,478 @@ func fetchLatestRelease(repo string) (*releaseInfo, error) {
 	return nil, apiErr
 }
 
-var tagFromURL = regexp.MustCompile(`/releases/tag/([^/?#]+)$`)
+var (
+	tagFromURL = regexp.MustCompile(`/releases/tag/([^/?#]+)package main
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Launcher updates. New versions are published as GitHub Releases in the update repo
+// (Settings → Advanced → Update source, e.g. "yourname/TopClient"). Each release
+// carries TopClient.exe and TopClient.exe.sha256. The launcher checks the latest
+// release, and "Update launcher" downloads only the new exe, checks it, swaps it in and
+// restarts. Profiles, worlds, accounts and settings are untouched.
+
+var repoRe = regexp.MustCompile(`^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$`)
+
+type releaseInfo struct {
+	Version, Notes, ExeURL, ShaURL, Page string
+	ExeAPI, ShaAPI                       string // same files via api.github.com (other servers)
+	ExeSHA                               string // SHA-256 GitHub reports for the exe (no extra download needed)
+	Published                            string
+}
+
+var upd struct {
+	mu      sync.Mutex
+	checked time.Time
+	latest  *releaseInfo
+	err     string
+	busy    bool
+}
+
+func updateRepo() string {
+	r := strings.TrimSpace(settingString("updateRepo"))
+	if r == "" {
+		r = defaultUpdateRepo
+	}
+	r = strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(r, "https://github.com/"), "github.com/"), "/")
+	if !repoRe.MatchString(r) {
+		return ""
+	}
+	return r
+}
+
+// defaultUpdateRepo is where updates come from unless the player picks another repo.
+const defaultUpdateRepo = "TopAmir07/Client-Release" // where TopClient looks for new launcher versions (GitHub Releases)
+
+func parseVer(v string) []int {
+	v = strings.TrimPrefix(strings.TrimSpace(v), "v")
+	var out []int
+	for _, p := range strings.Split(v, ".") {
+		n, err := strconv.Atoi(strings.TrimFunc(p, func(r rune) bool { return r < '0' || r > '9' }))
+		if err != nil {
+			n = 0
+		}
+		out = append(out, n)
+	}
+	return out
+}
+
+func newerThan(a, b string) bool {
+	x, y := parseVer(a), parseVer(b)
+	for i := 0; i < len(x) || i < len(y); i++ {
+		var p, q int
+		if i < len(x) {
+			p = x[i]
+		}
+		if i < len(y) {
+			q = y[i]
+		}
+		if p != q {
+			return p > q
+		}
+	}
+	return false
+}
+
+// fetchLatestRelease asks GitHub's API for the newest release (with a User-Agent and a 10 s
+// timeout). The API only allows 60 requests an hour per internet connection, so updateStatus
+// caches the answer for 30 minutes. If the API says no (for example 403 when that allowance is
+// used up), the github.com "latest" page is tried instead, which has no such limit.
+func fetchLatestRelease(repo string) (*releaseInfo, error) {
+	ri, apiErr := fetchLatestFromAPI(repo)
+	if apiErr == nil {
+		return ri, nil
+	}
+	if strings.Contains(apiErr.Error(), "no releases found") {
+		return nil, apiErr
+	}
+	logf("update check via the GitHub API: %v (trying github.com)", apiErr)
+	ri, err := fetchLatestFromWeb(repo)
+	if err == nil {
+		return ri, nil
+	}
+	if strings.Contains(apiErr.Error(), "403") {
+		return nil, errors.New("GitHub is busy right now (too many checks from your internet connection). Try again in a few minutes")
+	}
+	return nil, apiErr
+}
+
+)
+	releaseTagRe = regexp.MustCompile(`^[A-Za-z0-9._-]{1,40}package main
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Launcher updates. New versions are published as GitHub Releases in the update repo
+// (Settings → Advanced → Update source, e.g. "yourname/TopClient"). Each release
+// carries TopClient.exe and TopClient.exe.sha256. The launcher checks the latest
+// release, and "Update launcher" downloads only the new exe, checks it, swaps it in and
+// restarts. Profiles, worlds, accounts and settings are untouched.
+
+var repoRe = regexp.MustCompile(`^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$`)
+
+type releaseInfo struct {
+	Version, Notes, ExeURL, ShaURL, Page string
+	ExeAPI, ShaAPI                       string // same files via api.github.com (other servers)
+	ExeSHA                               string // SHA-256 GitHub reports for the exe (no extra download needed)
+	Published                            string
+}
+
+var upd struct {
+	mu      sync.Mutex
+	checked time.Time
+	latest  *releaseInfo
+	err     string
+	busy    bool
+}
+
+func updateRepo() string {
+	r := strings.TrimSpace(settingString("updateRepo"))
+	if r == "" {
+		r = defaultUpdateRepo
+	}
+	r = strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(r, "https://github.com/"), "github.com/"), "/")
+	if !repoRe.MatchString(r) {
+		return ""
+	}
+	return r
+}
+
+// defaultUpdateRepo is where updates come from unless the player picks another repo.
+const defaultUpdateRepo = "TopAmir07/Client-Release" // where TopClient looks for new launcher versions (GitHub Releases)
+
+func parseVer(v string) []int {
+	v = strings.TrimPrefix(strings.TrimSpace(v), "v")
+	var out []int
+	for _, p := range strings.Split(v, ".") {
+		n, err := strconv.Atoi(strings.TrimFunc(p, func(r rune) bool { return r < '0' || r > '9' }))
+		if err != nil {
+			n = 0
+		}
+		out = append(out, n)
+	}
+	return out
+}
+
+func newerThan(a, b string) bool {
+	x, y := parseVer(a), parseVer(b)
+	for i := 0; i < len(x) || i < len(y); i++ {
+		var p, q int
+		if i < len(x) {
+			p = x[i]
+		}
+		if i < len(y) {
+			q = y[i]
+		}
+		if p != q {
+			return p > q
+		}
+	}
+	return false
+}
+
+// fetchLatestRelease asks GitHub's API for the newest release (with a User-Agent and a 10 s
+// timeout). The API only allows 60 requests an hour per internet connection, so updateStatus
+// caches the answer for 30 minutes. If the API says no (for example 403 when that allowance is
+// used up), the github.com "latest" page is tried instead, which has no such limit.
+func fetchLatestRelease(repo string) (*releaseInfo, error) {
+	ri, apiErr := fetchLatestFromAPI(repo)
+	if apiErr == nil {
+		return ri, nil
+	}
+	if strings.Contains(apiErr.Error(), "no releases found") {
+		return nil, apiErr
+	}
+	logf("update check via the GitHub API: %v (trying github.com)", apiErr)
+	ri, err := fetchLatestFromWeb(repo)
+	if err == nil {
+		return ri, nil
+	}
+	if strings.Contains(apiErr.Error(), "403") {
+		return nil, errors.New("GitHub is busy right now (too many checks from your internet connection). Try again in a few minutes")
+	}
+	return nil, apiErr
+}
+
+)
+	sha256Re = regexp.MustCompile(`^[a-fA-F0-9]{64}package main
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Launcher updates. New versions are published as GitHub Releases in the update repo
+// (Settings → Advanced → Update source, e.g. "yourname/TopClient"). Each release
+// carries TopClient.exe and TopClient.exe.sha256. The launcher checks the latest
+// release, and "Update launcher" downloads only the new exe, checks it, swaps it in and
+// restarts. Profiles, worlds, accounts and settings are untouched.
+
+var repoRe = regexp.MustCompile(`^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$`)
+
+type releaseInfo struct {
+	Version, Notes, ExeURL, ShaURL, Page string
+	ExeAPI, ShaAPI                       string // same files via api.github.com (other servers)
+	ExeSHA                               string // SHA-256 GitHub reports for the exe (no extra download needed)
+	Published                            string
+}
+
+var upd struct {
+	mu      sync.Mutex
+	checked time.Time
+	latest  *releaseInfo
+	err     string
+	busy    bool
+}
+
+func updateRepo() string {
+	r := strings.TrimSpace(settingString("updateRepo"))
+	if r == "" {
+		r = defaultUpdateRepo
+	}
+	r = strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(r, "https://github.com/"), "github.com/"), "/")
+	if !repoRe.MatchString(r) {
+		return ""
+	}
+	return r
+}
+
+// defaultUpdateRepo is where updates come from unless the player picks another repo.
+const defaultUpdateRepo = "TopAmir07/Client-Release" // where TopClient looks for new launcher versions (GitHub Releases)
+
+func parseVer(v string) []int {
+	v = strings.TrimPrefix(strings.TrimSpace(v), "v")
+	var out []int
+	for _, p := range strings.Split(v, ".") {
+		n, err := strconv.Atoi(strings.TrimFunc(p, func(r rune) bool { return r < '0' || r > '9' }))
+		if err != nil {
+			n = 0
+		}
+		out = append(out, n)
+	}
+	return out
+}
+
+func newerThan(a, b string) bool {
+	x, y := parseVer(a), parseVer(b)
+	for i := 0; i < len(x) || i < len(y); i++ {
+		var p, q int
+		if i < len(x) {
+			p = x[i]
+		}
+		if i < len(y) {
+			q = y[i]
+		}
+		if p != q {
+			return p > q
+		}
+	}
+	return false
+}
+
+// fetchLatestRelease asks GitHub's API for the newest release (with a User-Agent and a 10 s
+// timeout). The API only allows 60 requests an hour per internet connection, so updateStatus
+// caches the answer for 30 minutes. If the API says no (for example 403 when that allowance is
+// used up), the github.com "latest" page is tried instead, which has no such limit.
+func fetchLatestRelease(repo string) (*releaseInfo, error) {
+	ri, apiErr := fetchLatestFromAPI(repo)
+	if apiErr == nil {
+		return ri, nil
+	}
+	if strings.Contains(apiErr.Error(), "no releases found") {
+		return nil, apiErr
+	}
+	logf("update check via the GitHub API: %v (trying github.com)", apiErr)
+	ri, err := fetchLatestFromWeb(repo)
+	if err == nil {
+		return ri, nil
+	}
+	if strings.Contains(apiErr.Error(), "403") {
+		return nil, errors.New("GitHub is busy right now (too many checks from your internet connection). Try again in a few minutes")
+	}
+	return nil, apiErr
+}
+
+)
+)
+
+// releaseAssetURL accepts only the expected asset in the configured GitHub release.
+// Browser URLs and API asset URLs are validated separately; the HTTPS host allowlist
+// remains an additional network-layer check.
+func releaseAssetURL(raw, repo, tag, name string, api bool) bool {
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return false
+	}
+	if api {
+		if u.Host != "api.github.com" {
+			return false
+		}
+		prefix := "/repos/" + repo + "/releases/assets/"
+		id := strings.TrimPrefix(u.Path, prefix)
+		return strings.HasPrefix(u.Path, prefix) && id != "" && !strings.Contains(id, "/") && regexp.MustCompile(`^[0-9]+package main
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Launcher updates. New versions are published as GitHub Releases in the update repo
+// (Settings → Advanced → Update source, e.g. "yourname/TopClient"). Each release
+// carries TopClient.exe and TopClient.exe.sha256. The launcher checks the latest
+// release, and "Update launcher" downloads only the new exe, checks it, swaps it in and
+// restarts. Profiles, worlds, accounts and settings are untouched.
+
+var repoRe = regexp.MustCompile(`^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$`)
+
+type releaseInfo struct {
+	Version, Notes, ExeURL, ShaURL, Page string
+	ExeAPI, ShaAPI                       string // same files via api.github.com (other servers)
+	ExeSHA                               string // SHA-256 GitHub reports for the exe (no extra download needed)
+	Published                            string
+}
+
+var upd struct {
+	mu      sync.Mutex
+	checked time.Time
+	latest  *releaseInfo
+	err     string
+	busy    bool
+}
+
+func updateRepo() string {
+	r := strings.TrimSpace(settingString("updateRepo"))
+	if r == "" {
+		r = defaultUpdateRepo
+	}
+	r = strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(r, "https://github.com/"), "github.com/"), "/")
+	if !repoRe.MatchString(r) {
+		return ""
+	}
+	return r
+}
+
+// defaultUpdateRepo is where updates come from unless the player picks another repo.
+const defaultUpdateRepo = "TopAmir07/Client-Release" // where TopClient looks for new launcher versions (GitHub Releases)
+
+func parseVer(v string) []int {
+	v = strings.TrimPrefix(strings.TrimSpace(v), "v")
+	var out []int
+	for _, p := range strings.Split(v, ".") {
+		n, err := strconv.Atoi(strings.TrimFunc(p, func(r rune) bool { return r < '0' || r > '9' }))
+		if err != nil {
+			n = 0
+		}
+		out = append(out, n)
+	}
+	return out
+}
+
+func newerThan(a, b string) bool {
+	x, y := parseVer(a), parseVer(b)
+	for i := 0; i < len(x) || i < len(y); i++ {
+		var p, q int
+		if i < len(x) {
+			p = x[i]
+		}
+		if i < len(y) {
+			q = y[i]
+		}
+		if p != q {
+			return p > q
+		}
+	}
+	return false
+}
+
+// fetchLatestRelease asks GitHub's API for the newest release (with a User-Agent and a 10 s
+// timeout). The API only allows 60 requests an hour per internet connection, so updateStatus
+// caches the answer for 30 minutes. If the API says no (for example 403 when that allowance is
+// used up), the github.com "latest" page is tried instead, which has no such limit.
+func fetchLatestRelease(repo string) (*releaseInfo, error) {
+	ri, apiErr := fetchLatestFromAPI(repo)
+	if apiErr == nil {
+		return ri, nil
+	}
+	if strings.Contains(apiErr.Error(), "no releases found") {
+		return nil, apiErr
+	}
+	logf("update check via the GitHub API: %v (trying github.com)", apiErr)
+	ri, err := fetchLatestFromWeb(repo)
+	if err == nil {
+		return ri, nil
+	}
+	if strings.Contains(apiErr.Error(), "403") {
+		return nil, errors.New("GitHub is busy right now (too many checks from your internet connection). Try again in a few minutes")
+	}
+	return nil, apiErr
+}
+
+).MatchString(id)
+	}
+	return u.Host == "github.com" && u.Path == "/"+repo+"/releases/download/"+tag+"/"+name
+}
 
 func fetchLatestFromWeb(repo string) (*releaseInfo, error) {
 	c := &http.Client{Transport: netClient.Transport, Timeout: 20 * time.Second,
@@ -132,7 +603,7 @@ func fetchLatestFromWeb(repo string) (*releaseInfo, error) {
 		return nil, fmt.Errorf("github.com said %s", resp.Status)
 	}
 	tag, _ := url.PathUnescape(m[1])
-	if !regexp.MustCompile(`^[A-Za-z0-9._-]{1,40}$`).MatchString(tag) {
+	if !releaseTagRe.MatchString(tag) {
 		return nil, errors.New("unexpected release name")
 	}
 	base := "https://github.com/" + repo + "/releases/download/" + tag + "/"
@@ -172,18 +643,32 @@ func fetchLatestFromAPI(repo string) (*releaseInfo, error) {
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&r); err != nil {
 		return nil, err
 	}
+	if !releaseTagRe.MatchString(r.Tag) {
+		return nil, errors.New("GitHub returned an invalid release tag")
+	}
 	ri := &releaseInfo{Version: strings.TrimPrefix(r.Tag, "v"), Notes: r.Body, Page: r.HTMLURL, Published: r.Published}
-	// Any file ending in .exe is the launcher, any file ending in .sha256 is its checksum.
-	// If there are several, the ones named TopClient.exe / TopClient.exe.sha256 win.
 	for _, a := range r.Assets {
-		n := strings.ToLower(a.Name)
-		switch {
-		case strings.HasSuffix(n, ".exe") && (ri.ExeURL == "" || n == "topclient.exe"):
-			ri.ExeURL, ri.ExeAPI, ri.ExeSHA = a.URL, a.APIURL, ""
-			if d := strings.ToLower(strings.TrimPrefix(a.Digest, "sha256:")); len(d) == 64 && a.Digest != d {
-				ri.ExeSHA = d
+		switch a.Name {
+		case "TopClient.exe":
+			if ri.ExeURL != "" || !releaseAssetURL(a.URL, repo, r.Tag, a.Name, false) ||
+				!releaseAssetURL(a.APIURL, repo, r.Tag, a.Name, true) {
+				return nil, errors.New("GitHub returned an invalid or duplicate TopClient.exe asset")
 			}
-		case strings.HasSuffix(n, ".sha256") && (ri.ShaURL == "" || n == "topclient.exe.sha256"):
+			ri.ExeURL, ri.ExeAPI = a.URL, a.APIURL
+			if strings.HasPrefix(a.Digest, "sha256:") {
+				d := strings.TrimPrefix(a.Digest, "sha256:")
+				if !sha256Re.MatchString(d) {
+					return nil, errors.New("GitHub returned an invalid SHA-256 digest")
+				}
+				ri.ExeSHA = strings.ToLower(d)
+			} else if a.Digest != "" {
+				return nil, errors.New("GitHub returned an unsupported asset digest")
+			}
+		case "TopClient.exe.sha256":
+			if ri.ShaURL != "" || !releaseAssetURL(a.URL, repo, r.Tag, a.Name, false) ||
+				!releaseAssetURL(a.APIURL, repo, r.Tag, a.Name, true) {
+				return nil, errors.New("GitHub returned an invalid or duplicate checksum asset")
+			}
 			ri.ShaURL, ri.ShaAPI = a.URL, a.APIURL
 		}
 	}
