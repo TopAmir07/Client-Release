@@ -349,6 +349,7 @@ PAGES.home = async el => {
     <aside class="sc-info">
       <div class="kicker">${p && isRunning(p.id) ? '<i class="live"></i> Now running' : 'Ready to launch'}</div>
       <h2>${esc(p ? p.name : 'No profile')}</h2>
+      <div class="sc-themes"><span>QUICK THEME</span>${[['sakura','Sakura'],['yinyang','Obsidian'],['violet','Violet'],['ocean','Ocean']].map(([k,n]) => `<button type="button" class="${set('theme','yinyang') === k && !set('colors',null) && !set('accent','') ? 'on' : ''}" data-home-theme="${k}" title="Use ${n} theme"><i style="background:linear-gradient(135deg,${THEMES[k].ac},${THEMES[k].ac2})"></i>${n}</button>`).join('')}</div>
       ${p ? `<div class="meta"><span class="chip ac">Minecraft ${esc(realMC(p))}</span><span class="chip">${loaderName(p.loader)}</span><span class="chip">${((p.ramMB || set('ramMB', 4096)) / 1024).toFixed(1).replace('.0', '')} GB</span>${p.fpsBoost ? '<span class="chip good">Boost</span>' : ''}</div>` : ''}
       ${tc ? `<button class="sc-tc ${tc.k}" id="scTc"><i></i><div><b>TopClient ${esc(tc.tc.version)} · ${esc(tc.t)}</b><small>${esc(tc.b || (tc.k === 'ok' ? 'Added when you press PLAY' : tc.d))}</small></div></button>` : ''}
       <div class="sc-acts">${p ? `<button class="btn" id="hEdit">${I.edit} Edit</button>${p.loader === 'fabric' ? `<button class="btn" id="hMods">${I.dl} Mods</button>` : ''}<button class="btn ghost" id="hFolder">${I.folder}</button><button class="btn ghost" id="hLog" title="Game log">${I.log}</button>` : `<button class="btn pri" id="hNew">${I.plus} New profile</button>`}</div>
@@ -361,6 +362,16 @@ PAGES.home = async el => {
     </div>
     ${set('showRecent', true) ? `<aside class="sc-recent"><div class="kicker">Jump back in</div>${recent.map(x => `<button class="sc-pr ${p && p.id === x.id ? 'on' : ''}" data-id="${esc(x.id)}">${profIcon(x)}<div><b>${esc(x.name)}</b><small>${loaderName(x.loader)} ${esc(realMC(x))} · ${isRunning(x.id) ? 'running' : x.lastPlayed ? ago(x.lastPlayed) : 'never played'}</small></div></button>`).join('')}<button class="sc-pr new" id="scNew">${I.plus}<div><b>New profile</b><small>Any version, Fabric or Vanilla</small></div></button></aside>` : ''}
   </div>`;
+  // Quick theme presets on the Play screen; custom colours are cleared so each preset is exact.
+  $('[data-home-theme]', el).forEach(b => b.onclick = async () => {
+    const theme = b.dataset.homeTheme;
+    if (!Object.prototype.hasOwnProperty.call(THEMES, theme)) return;
+    S.settings.theme = theme; S.settings.colors = null; S.settings.accent = '';
+    applyLook();
+    $('[data-home-theme]', el).forEach(x => x.classList.toggle('on', x === b));
+    try { await api('/api/settings', { theme, colors: null, accent: null }); }
+    catch (e) { toast(e.message, 'err'); }
+  });
   // your skin, big and in 3D (drag to turn it); the other accounts stand at the sides
   const me = $('#scMe', el);
   if (set('showSkin', true) && window.SkinViewer) {
