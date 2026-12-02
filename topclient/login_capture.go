@@ -183,7 +183,11 @@ func isExpectedOAuthRedirect(raw, prefix string) bool {
 		return false
 	}
 	got, err := url.Parse(raw)
-	if err != nil || got.Scheme != "https" || got.User != nil || got.Hostname() == "" {
+	if err != nil || got.User != nil || got.Hostname() == "" || got.Scheme != want.Scheme {
+		return false
+	}
+	// Production Microsoft redirects are HTTPS. Allow HTTP only for loopback test servers.
+	if got.Scheme != "https" && !(got.Scheme == "http" && (got.Hostname() == "127.0.0.1" || got.Hostname() == "localhost")) {
 		return false
 	}
 	return strings.EqualFold(got.Hostname(), want.Hostname()) &&
