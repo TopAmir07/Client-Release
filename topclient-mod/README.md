@@ -30,7 +30,7 @@ Saved drawings and crosshair settings are stored in the normal TopClient config.
 - This is monitoring, not a way to bypass server latency. The client cannot remove distance to the server or control server-side tick/network delays.
 
 ## Credits
-TopClient is a fork of the AfrikaClient 26.2 mod, which is itself based on lvstrng's client source. The original licence (`LICENSE`) still applies, and the history of the base mod is kept below.
+TopClient is a fork of the AfrikaClient 26.2 mod, which is itself based on lvstrng's client source. The existing `topclient-mod/LICENSE` notice is retained. The public AfrikaClient repository inspected for this project did not include a separate licence file, and the upstream lvstrng licence has not yet been verified. Do not assume this grants permission to redistribute upstream-derived code; see [RIGHTS_AND_LICENSES.md](../RIGHTS_AND_LICENSES.md) and obtain confirmation from the relevant rightsholders before redistribution. The history of the base mod is kept below.
 
 ## Building
 - Offline, as done for every release: `tools/build.sh` (javac against the 26.2 game jars, then MixinVerify).
