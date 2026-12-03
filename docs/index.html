@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111018">
+<title>TopClient — Download</title>
+<style>
+:root{color-scheme:dark;--bg:#100f16;--panel:#1a1823;--line:#343044;--pink:#f0a8cf;--text:#f7f2f8;--muted:#b9b1c2}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#38243a 0,transparent 55%),var(--bg);color:var(--text);font:16px/1.6 system-ui,Segoe UI,sans-serif;display:grid;place-items:center;padding:28px}
+main{width:min(760px,100%);background:rgba(26,24,35,.96);border:1px solid var(--line);border-radius:18px;padding:clamp(22px,5vw,44px);box-shadow:0 24px 80px #0008}
+.tag{color:var(--pink);font-size:12px;font-weight:700;letter-spacing:.18em}h1{font-size:clamp(34px,7vw,54px);line-height:1.08;margin:10px 0}p,.muted{color:var(--muted)}h2{font-size:18px;margin:26px 0 8px}ul{padding-left:22px;color:var(--muted)}li{margin:7px 0}.terms{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:18px;background:#100f16}.terms h2{margin-top:0}.accept{display:flex;gap:12px;align-items:flex-start;margin:22px 0;padding:14px;border:1px solid var(--line);border-radius:12px;cursor:pointer}.accept input{width:20px;height:20px;accent-color:var(--pink);flex:none;margin-top:3px}button{width:100%;border:0;border-radius:10px;padding:15px 20px;font-size:16px;font-weight:750;background:var(--pink);color:#21121d;cursor:pointer}button:disabled{opacity:.35;cursor:not-allowed}.small{font-size:12px;color:var(--muted);margin-top:16px}a{color:var(--pink)}
+</style>
+</head>
+<body>
+<main>
+<div class="tag">TOPAMIR_ PRESENTS</div>
+<h1>TopClient</h1>
+<p>A Minecraft client and launcher. Review the terms before continuing to the official release download.</p>
+<div class="terms" tabindex="0" aria-label="TopClient terms of use">
+<h2>TopClient — Terms of Use</h2>
+<p><strong>Effective date: 3 December 2026</strong></p>
+<p>By selecting the acceptance checkbox and continuing to the download, you confirm that you have read and agree to these terms. If you do not agree, do not continue.</p>
+<h2>1. What TopClient is</h2>
+<p>TopClient is provided free of charge. No TopClient product key, paid activation, or TopClient account is required. This does not make every component open source or place all included material in the public domain.</p>
+<h2>2. Ownership and third-party rights</h2>
+<p>TopClient's original materials remain protected by applicable intellectual-property laws. Third-party software, assets, fonts, libraries, Minecraft files, and inherited code remain subject to their own copyright notices and licence terms. Where a third-party licence grants rights that differ from these terms, that licence governs the relevant component.</p>
+<p>Downloading TopClient does not transfer ownership of any software or grant rights that the publisher does not own. Do not remove copyright or licence notices. Do not redistribute third-party components unless their applicable licence or the relevant rightsholder permits it.</p>
+<p>Some inherited source-code permissions are still being verified. This page does not claim that all source-derived code is licensed for unrestricted redistribution.</p>
+<h2>3. Acceptable use</h2>
+<p>Use TopClient only in a lawful manner and in accordance with the terms of Minecraft, Microsoft, Mojang, and any third-party services or components you use. You are responsible for checking and following those separate terms.</p>
+<h2>4. Updates and availability</h2>
+<p>Features, compatibility, and downloads may change. The publisher may update, suspend, or discontinue the project or its services. Keep backups of important data and obtain downloads from the official TopClient release page.</p>
+<h2>5. Disclaimer</h2>
+<p>To the extent permitted by applicable law, TopClient is provided “as is” and without a promise that it will be uninterrupted, error-free, or compatible with every system. Nothing in these terms excludes consumer rights or other protections that cannot legally be excluded.</p>
+<h2>6. Liability</h2>
+<p>Nothing in these terms limits liability where such limitation is prohibited by applicable law, including liability for intentional misconduct or other non-excludable legal responsibility.</p>
+<h2>7. Changes and contact</h2>
+<p>Updated terms will be published on this page or in the repository. For questions about the project or rights, use the contact or issue channels listed in the official repository.</p>
+<p><strong>These terms are a project notice and have not been reviewed by a lawyer. They are not a substitute for legal advice.</strong></p>
+</div>
+<label class="accept"><input id="agree" type="checkbox"><span><strong>I have read and agree to the TopClient Terms of Use.</strong><br><span class="muted">The download button will unlock after you tick this box.</span></span></label>
+<button id="download" type="button" disabled>Agree &amp; continue to download</button>
+<p class="small">The checkbox is enforced on this download page only. Direct links to GitHub release assets may still be shared or accessed separately. GitHub hosts the official executable.</p>
+<p class="small"><a href="https://github.com/TopAmir07/Client-Release">GitHub repository</a> · <a href="https://github.com/TopAmir07/Client-Release/blob/main/RIGHTS_AND_LICENSES.md">Rights &amp; licences</a></p>
+</main>
+<script>
+const agree=document.getElementById('agree');
+const button=document.getElementById('download');
+agree.addEventListener('change',()=>{button.disabled=!agree.checked;});
+button.addEventListener('click',()=>{if(!agree.checked)return;window.location.href='https://github.com/TopAmir07/Client-Release/releases/latest';});
+</script>
+</body>
+</html>
