@@ -154,3 +154,61 @@ func TestParseJavaMajorOutput(t *testing.T) {
 		}
 	}
 }
+
+
+func TestProfileFolderName(t *testing.T) {
+	oldDataDir := dataDir
+	dataDir = t.TempDir()
+	defer func() { dataDir = oldDataDir }()
+
+	used := map[string]bool{}
+	first := profileFolderName(&Profile{MC: "1.21.11"}, used)
+	if first != "Mods 1.21.11" {
+		t.Fatalf("first folder = %q, want %q", first, "Mods 1.21.11")
+	}
+	second := profileFolderName(&Profile{MC: "1.21.11"}, used)
+	if second != "Mods 1.21.11 (2)" {
+		t.Fatalf("duplicate folder = %q, want %q", second, "Mods 1.21.11 (2)")
+	}
+	third := profileFolderName(&Profile{MC: "26.2"}, used)
+	if third != "Mods 26.2" {
+		t.Fatalf("other version folder = %q, want %q", third, "Mods 26.2")
+	}
+}
+
+func TestMigrateProfileFoldersPreservesData(t *testing.T) {
+	oldDataDir := dataDir
+	oldProfiles := profiles
+	dataDir = t.TempDir()
+	defer func() {
+		dataDir = oldDataDir
+		profiles = oldProfiles
+	}()
+
+	oldDir := filepath.Join(dataDir, "profiles", "abc123")
+	if err := os.MkdirAll(filepath.Join(oldDir, "mods"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	want := []byte("keep this mod")
+	if err := os.WriteFile(filepath.Join(oldDir, "mods", "example.jar"), want, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	profiles = []*Profile{{ID: "abc123", MC: "1.21.11"}}
+	migrateProfileFolders()
+
+	p := profiles[0]
+	if p.Folder != "Mods 1.21.11" {
+		t.Fatalf("folder = %q, want %q", p.Folder, "Mods 1.21.11")
+	}
+	got, err := os.ReadFile(filepath.Join(profileDir(p), "mods", "example.jar"))
+	if err != nil {
+		t.Fatalf("mod missing after migration: %v", err)
+	}
+	if string(got) != string(want) {
+		t.Fatalf("mod content changed: got %q, want %q", got, want)
+	}
+	if _, err := os.Stat(oldDir); !os.IsNotExist(err) {
+		t.Fatalf("old ID folder still exists or cannot be checked: %v", err)
+	}
+}
