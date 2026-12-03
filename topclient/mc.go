@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"sort"
@@ -635,6 +636,49 @@ func javaRuntimeReady(exe string) bool {
 	return javaRuntimeFilesReady(exe, runtime.GOOS == "windows")
 }
 
+func javaMajorVersion(ctx context.Context, exe string) int {
+	// javaw.exe suppresses console output on Windows, so inspect its paired
+	// java.exe when a user selected the GUI executable.
+	if runtime.GOOS == "windows" && strings.EqualFold(filepath.Base(exe), "javaw.exe") {
+		exe = filepath.Join(filepath.Dir(exe), "java.exe")
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, exe, "-version").CombinedOutput()
+	if err != nil {
+		return 0
+	}
+	s := string(out)
+	i := strings.Index(s, "version \"")
+	if i >= 0 {
+		s = s[i+len("version \""):]
+	} else if i = strings.Index(strings.ToLower(s), "openjdk "); i >= 0 {
+		s = s[i+len("openjdk "):]
+	} else {
+		return 0
+	}
+	end := strings.IndexAny(s, "\" \r\n")
+	if end >= 0 {
+		s = s[:end]
+	}
+	s = strings.TrimPrefix(s, "1.")
+	n := 0
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			break
+		}
+		n = n*10 + int(r-'0')
+	}
+	return n
+}
+
+func javaMatchesMajor(ctx context.Context, exe string, want int) bool {
+	if want <= 0 {
+		return true
+	}
+	return javaMajorVersion(ctx, exe) == want
+}
+
 func installJava(ctx context.Context, component string, deep bool) (string, error) {
 	if component == "" {
 		component = "jre-legacy"
@@ -836,11 +880,21 @@ func buildCommand(ctx context.Context, p *Profile, acc *Account, deep bool, game
 		component = v.JavaVersion.Component
 	}
 	java := strings.TrimSpace(settingString("javaPath"))
-	if java != "" && runtime.GOOS == "windows" && !javaRuntimeFilesReady(java, true) {
-		// A stale/custom Java path must not bypass runtime validation. Fall back
-		// to TopClient's managed Mojang runtime rather than showing java.dll errors.
-		task.set("Repairing Java runtime", 0, 0)
-		java = ""
+	if java != "" {
+		valid := true
+		if runtime.GOOS == "windows" {
+			valid = javaRuntimeFilesReady(java, true)
+		}
+		if valid && v.JavaVersion != nil && v.JavaVersion.MajorVersion > 0 {
+			valid = javaMatchesMajor(ctx, java, v.JavaVersion.MajorVersion)
+		}
+		if !valid {
+			// A custom Java can be complete but still be the wrong major version
+			// for a newly-created profile (for example Java 21 vs Java 25).
+			// Use the exact Mojang runtime requested by this Minecraft version.
+			task.set("Selecting compatible Java runtime", 0, 0)
+			java = ""
+		}
 	}
 	if java == "" {
 		java, err = installJava(ctx, component, deep)
