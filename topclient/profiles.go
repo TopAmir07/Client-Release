@@ -22,6 +22,7 @@ import (
 
 type Profile struct {
 	ID         string `json:"id"`
+	Folder     string `json:"folder,omitempty"`
 	Name       string `json:"name"`
 	MC         string `json:"mc"`
 	Loader     string `json:"loader"` // "vanilla" | "fabric"
@@ -46,7 +47,61 @@ var (
 )
 
 func profileDir(p *Profile) string {
-	return filepath.Join(dataDir, "profiles", cleanName(p.ID))
+	name := cleanName(p.Folder)
+	if name == "" || name == "." {
+		name = cleanName(p.ID)
+	}
+	return filepath.Join(dataDir, "profiles", name)
+}
+
+// profileFolderName creates readable, version-based instance folder names.
+// A numeric suffix is used only when another profile already uses that version.
+func profileFolderName(p *Profile, used map[string]bool) string {
+	version := strings.TrimSpace(p.MC)
+	if version == "" {
+		version = "latest"
+	}
+	base := cleanName("Mods " + version)
+	if base == "" || base == "." {
+		base = "Mods latest"
+	}
+	name := base
+	for n := 2; used[strings.ToLower(name)] || pathExists(filepath.Join(dataDir, "profiles", name)); n++ {
+		name = fmt.Sprintf("%s (%d)", base, n)
+	}
+	used[strings.ToLower(name)] = true
+	return name
+}
+
+func pathExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
+// migrateProfileFolders moves old ID-named profile directories without replacing
+// existing data. If a move fails, the profile keeps using its original directory.
+func migrateProfileFolders() {
+	used := map[string]bool{}
+	for _, p := range profiles {
+		if p.Folder != "" {
+			used[strings.ToLower(cleanName(p.Folder))] = true
+		}
+	}
+	for _, p := range profiles {
+		if p.Folder != "" {
+			continue
+		}
+		oldDir := filepath.Join(dataDir, "profiles", cleanName(p.ID))
+		name := profileFolderName(p, used)
+		newDir := filepath.Join(dataDir, "profiles", name)
+		if pathExists(oldDir) {
+			if err := os.Rename(oldDir, newDir); err != nil {
+				logf("could not rename profile folder %s to %s: %v", oldDir, newDir, err)
+				continue
+			}
+		}
+		p.Folder = name
+	}
 }
 
 func findProfile(id string) *Profile {
@@ -70,10 +125,13 @@ func loadState() {
 	if len(profiles) == 0 {
 		profiles = []*Profile{{ID: "main", Name: "Main", MC: "latest", Loader: "fabric", Icon: "grass", Created: time.Now().Unix()}}
 	}
-	saveProfiles()
+	migrateProfileFolders()
 	for _, p := range profiles {
-		os.MkdirAll(profileDir(p), 0o755)
+		if err := os.MkdirAll(profileDir(p), 0o755); err != nil {
+			logf("could not create profile folder for %s: %v", p.ID, err)
+		}
 	}
+	saveProfiles()
 	loadAccounts()
 }
 
@@ -118,9 +176,18 @@ func newProfile(name, mc, loader string) *Profile {
 	}
 	p := &Profile{ID: randHex(6), Name: name, MC: mc, Loader: loader, Icon: "grass", Created: time.Now().Unix()}
 	stateMu.Lock()
+	used := map[string]bool{}
+	for _, existing := range profiles {
+		if existing.Folder != "" {
+			used[strings.ToLower(cleanName(existing.Folder))] = true
+		}
+	}
+	p.Folder = profileFolderName(p, used)
 	profiles = append(profiles, p)
 	stateMu.Unlock()
-	os.MkdirAll(profileDir(p), 0o755)
+	if err := os.MkdirAll(profileDir(p), 0o755); err != nil {
+		logf("could not create profile folder for %s: %v", p.ID, err)
+	}
 	saveProfiles()
 	return p
 }
