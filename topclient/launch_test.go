@@ -145,7 +145,7 @@ func TestParseJavaMajorOutput(t *testing.T) {
 	cases := map[string]int{
 		"openjdk version \"21.0.2\" 2024-01-16": 21,
 		"openjdk 25.0.1 2025-04-15": 25,
-		'java version "1.8.0_402"': 8,
+		"java version \"1.8.0_402\"": 8,
 		"not a Java version": 0,
 	}
 	for output, want := range cases {
