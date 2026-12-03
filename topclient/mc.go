@@ -648,16 +648,20 @@ func javaMajorVersion(ctx context.Context, exe string) int {
 	if err != nil {
 		return 0
 	}
-	s := string(out)
-	i := strings.Index(s, "version \"")
+	return parseJavaMajorOutput(string(out))
+}
+
+func parseJavaMajorOutput(output string) int {
+	s := output
+	i := strings.Index(s, "version \\"")
 	if i >= 0 {
-		s = s[i+len("version \""):]
+		s = s[i+len("version \\""):]
 	} else if i = strings.Index(strings.ToLower(s), "openjdk "); i >= 0 {
 		s = s[i+len("openjdk "):]
 	} else {
 		return 0
 	}
-	end := strings.IndexAny(s, "\" \r\n")
+	end := strings.IndexAny(s, "\\" \\r\\n")
 	if end >= 0 {
 		s = s[:end]
 	}
