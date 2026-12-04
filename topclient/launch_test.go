@@ -212,3 +212,62 @@ func TestMigrateProfileFoldersPreservesData(t *testing.T) {
 		t.Fatalf("old ID folder still exists or cannot be checked: %v", err)
 	}
 }
+
+
+func TestProfileFolderNameAvoidsExistingDirectory(t *testing.T) {
+	oldDataDir := dataDir
+	dataDir = t.TempDir()
+	defer func() { dataDir = oldDataDir }()
+
+	existing := filepath.Join(dataDir, "profiles", "Mods 1.21.11")
+	if err := os.MkdirAll(existing, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(existing, "keep.txt"), []byte("existing profile"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	name := profileFolderName(&Profile{MC: "1.21.11"}, map[string]bool{})
+	if name != "Mods 1.21.11 (2)" {
+		t.Fatalf("folder = %q, want %q", name, "Mods 1.21.11 (2)")
+	}
+	got, err := os.ReadFile(filepath.Join(existing, "keep.txt"))
+	if err != nil || string(got) != "existing profile" {
+		t.Fatalf("existing profile data changed: %q, %v", got, err)
+	}
+}
+
+func TestMigrateDuplicateVersionProfilesKeepsBothFolders(t *testing.T) {
+	oldDataDir := dataDir
+	oldProfiles := profiles
+	dataDir = t.TempDir()
+	defer func() {
+		dataDir = oldDataDir
+		profiles = oldProfiles
+	}()
+
+	for _, id := range []string{"first", "second"} {
+		dir := filepath.Join(dataDir, "profiles", id, "mods")
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, id+".jar"), []byte(id), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	profiles = []*Profile{
+		{ID: "first", MC: "1.21.11"},
+		{ID: "second", MC: "1.21.11"},
+	}
+	migrateProfileFolders()
+
+	if profiles[0].Folder != "Mods 1.21.11" || profiles[1].Folder != "Mods 1.21.11 (2)" {
+		t.Fatalf("unexpected folders: %q, %q", profiles[0].Folder, profiles[1].Folder)
+	}
+	for _, p := range profiles {
+		got, err := os.ReadFile(filepath.Join(profileDir(p), "mods", p.ID+".jar"))
+		if err != nil || string(got) != p.ID {
+			t.Fatalf("data for profile %s was not preserved: %q, %v", p.ID, got, err)
+		}
+	}
+}
