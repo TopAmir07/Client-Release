@@ -156,6 +156,18 @@ func TestParseJavaMajorOutput(t *testing.T) {
 }
 
 
+func TestProfileDirFallsBackToLegacyID(t *testing.T) {
+	oldDataDir := dataDir
+	dataDir = t.TempDir()
+	defer func() { dataDir = oldDataDir }()
+
+	p := &Profile{ID: "legacy-profile-id"}
+	want := filepath.Join(dataDir, "profiles", "legacy-profile-id")
+	if got := profileDir(p); got != want {
+		t.Fatalf("profileDir() = %q, want legacy ID folder %q", got, want)
+	}
+}
+
 func TestProfileFolderName(t *testing.T) {
 	oldDataDir := dataDir
 	dataDir = t.TempDir()
