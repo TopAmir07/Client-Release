@@ -47,11 +47,13 @@ var (
 )
 
 func profileDir(p *Profile) string {
-	name := cleanName(p.Folder)
-	if name == "" || name == "." {
-		name = cleanName(p.ID)
+	// Check the raw value before cleanName: cleanName("") returns "file",
+	// which would otherwise hide the legacy ID-folder fallback.
+	folder := strings.TrimSpace(p.Folder)
+	if folder == "" {
+		folder = p.ID
 	}
-	return filepath.Join(dataDir, "profiles", name)
+	return filepath.Join(dataDir, "profiles", cleanName(folder))
 }
 
 // profileFolderName creates readable, version-based instance folder names.
