@@ -69,6 +69,7 @@ public final class ModuleManager {
 		add(new MoreModules.ComboCounter());
 		MoreModules.ComboCounter.hook();
 		add(new MoreModules.TotemCounter());
+		add(new MoreModules.PotionCounter());
 		add(new MoreModules.ArrowCounter());
 		add(new MoreModules.BiomeDisplay());
 		add(new MoreModules.Stopwatch());
