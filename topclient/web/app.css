@@ -309,3 +309,18 @@ body.split .hero .stripe { background: repeating-linear-gradient(115deg, var(--t
 .cpk { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11.5px; color: var(--mut); }
 .cpk input { width: 46px; height: 34px; border: 1px solid var(--line2); background: none; padding: 2px; cursor: pointer; border-radius: var(--rad); }
 .subh { padding: 16px 20px 4px; font: 700 12px var(--disp); letter-spacing: .2em; text-transform: uppercase; color: var(--mut); }
+
+
+/* WebView2 interaction safety: keep decorative/negative layers behind the app UI.
+   This prevents visual layers from becoming the hit-test surface for launcher controls. */
+html, body { isolation: isolate; }
+#bg, #fx { pointer-events: none !important; }
+#top, #mid, #dock { position: relative; }
+#top { z-index: 5; }
+#mid { z-index: 1; }
+#dock { z-index: 4; }
+#view, #side, #view > .page { pointer-events: auto; }
+#view > .page { position: relative; z-index: 1; }
+#view button, #view input, #view select, #view textarea,
+#side button, #top button, #dock button,
+.scrim, .scrim button, .menu, .menu button { pointer-events: auto; }
