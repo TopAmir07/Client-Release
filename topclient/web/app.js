@@ -305,16 +305,32 @@ const crashSeen = new Set();
 
 // ---------- router ----------
 const PAGES = {};
-function go(page, quiet) {
+let NAV_SEQ = 0;
+async function go(page, quiet) {
+  const render = PAGES[page];
+  if (typeof render !== 'function') {
+    toast('This launcher page is not available: ' + String(page), 'err');
+    return;
+  }
+  const seq = ++NAV_SEQ;
   PAGE = page;
-  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.p === page));
+  $('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.p === page));
   const v = $('#view'); const keep = quiet ? v.scrollTop : 0;
   const el = document.createElement('div'); el.className = 'page' + (page === 'home' && activeAcc() ? ' page-stage' : '');
   if (quiet) { el.style.animation = 'none'; el.classList.add('quiet'); }
   v.replaceChildren(el);
-  PAGES[page](el);
-  v.scrollTop = keep;
   moveInk();
+  try {
+    await render(el);
+    // Async pages (notably Modrinth) may finish after the user has navigated away.
+    // Never let an older render restore scroll or update the active page indicator.
+    if (seq !== NAV_SEQ || !el.isConnected) return;
+    v.scrollTop = keep;
+  } catch (e) {
+    if (seq !== NAV_SEQ || !el.isConnected) return;
+    el.innerHTML = '<div class="empty"><b>Could not open this page</b>' + esc(e && e.message || 'An unexpected error occurred.') + '</div>';
+    toast('Page error: ' + (e && e.message || 'Unknown error'), 'err', 7000);
+  }
 }
 function moveInk() {
   const nav = $('#tabs'), on = $('#tabs button.on');
