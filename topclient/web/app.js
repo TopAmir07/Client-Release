@@ -560,6 +560,14 @@ async function profileEditor(p, focusVersion) {
 const MODS = { tab: 'browse', kind: 'mod', q: '', installed: {}, sort: '', cat: '', offset: 0 };
 const KINDS = { mod: ['mods', 'Mods'], resourcepack: ['resourcepacks', 'Resource packs'], shader: ['shaderpacks', 'Shaders'] };
 const MR_SORTS = [['', 'Relevance'], ['downloads', 'Downloads'], ['follows', 'Followers'], ['newest', 'Newest'], ['updated', 'Recently updated']];
+const TOPCLIENT_PICKS = [
+  { id: 'hudfabric', name: 'HudFabric', note: 'Movable HUD editor · scoreboard, FPS, ping, effects and notes' },
+  { id: 'clientify', name: 'Clientify', note: 'Combined HUD, PvP visuals and quality-of-life features' },
+  { id: 'eltrashud', name: "Eltra's HUD", note: 'PvP HUD · totem counter, armor and movable widgets' },
+  { id: 'simple-HUD-enhanced', name: 'Simple HUD Enhanced', note: 'Customizable information and status HUD' },
+  { id: 'hidehud', name: 'HideHUD', note: 'Toggle individual HUD and screen elements' },
+  { id: 'centerhud', name: 'Center HUD', note: 'Modular combat and player-information HUD' },
+];
 const MR_CATS = {
   mod: [['optimization', 'Optimization'], ['utility', 'Utility'], ['decoration', 'Decoration'], ['adventure', 'Adventure'], ['equipment', 'Equipment'], ['library', 'Library'], ['magic', 'Magic'], ['mobs', 'Mobs'], ['storage', 'Storage'], ['technology', 'Technology'], ['transportation', 'Transportation'], ['worldgen', 'World generation'], ['social', 'Social'], ['food', 'Food']],
   resourcepack: [['16x', '16x'], ['32x', '32x'], ['64x', '64x'], ['realistic', 'Realistic'], ['simplistic', 'Simplistic'], ['themed', 'Themed'], ['vanilla-like', 'Vanilla-like'], ['combat', 'Combat'], ['gui', 'GUI'], ['fonts', 'Fonts']],
@@ -597,8 +605,10 @@ PAGES.mods = async el => {
     if (MODS.tab !== 'browse') { side.innerHTML = `<div class="mr-box"><b>Installed</b><small>Switch things on or off, or remove them. Built-in TopClient is managed in Settings → Game.</small></div>`; return; }
     side.innerHTML = `<div class="mr-box"><div class="mr-h">Categories</div>
       <button class="mr-cat ${MODS.cat ? '' : 'on'}" data-c="">All</button>${cats().map(([k, n]) => `<button class="mr-cat ${MODS.cat === k ? 'on' : ''}" data-c="${k}">${n}</button>`).join('')}</div>
-      <div class="mr-box"><div class="mr-h">Fits this profile</div><small>Minecraft ${esc(realMC(p))}${MODS.kind === 'mod' ? ' · Fabric' : MODS.kind === 'shader' ? ' · Iris' : ''}</small></div>`;
-    $$('[data-c]', side).forEach(b => b.onclick = () => { MODS.cat = b.dataset.c; MODS.offset = 0; drawSide(); load(); });
+      <div class="mr-box"><div class="mr-h">Fits this profile</div><small>Minecraft ${esc(realMC(p))}${MODS.kind === 'mod' ? ' · Fabric' : MODS.kind === 'shader' ? ' · Iris' : ''}</small></div>
+      ${MODS.kind === 'mod' ? '<div class="mr-box"><div class="mr-h">TopClient picks · 26.2</div><small>Curated client-side mods from Modrinth. Open one to check versions and install.</small>' + TOPCLIENT_PICKS.map(x => '<button class="mr-cat mr-pick" data-pick="' + esc(x.id) + '"><b>' + esc(x.name) + '</b><small>' + esc(x.note) + '</small></button>').join('') + '</div>' : ''}`;
+    $('[data-c]', side).forEach(b => b.onclick = () => { MODS.cat = b.dataset.c; MODS.offset = 0; drawSide(); load(); });
+    $('[data-pick]', side).forEach(b => b.onclick = () => project(b.dataset.pick));
   };
   const drawBar = () => {
     if (MODS.tab !== 'browse') { bar.innerHTML = ''; return; }
