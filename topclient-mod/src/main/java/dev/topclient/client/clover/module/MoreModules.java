@@ -131,6 +131,29 @@ public final class MoreModules {
 		}
 	}
 
+	public static final class PotionCounter extends TextHud {
+		private final Setting hideZero = bool("hideZero", "Hide when you have none", true);
+
+		public PotionCounter() {
+			super("potioncounter", "Potion Counter", "Counts regular, splash and lingering potion bottles in your inventory.", 90, 78);
+			isNew = true;
+		}
+
+		private int total(Minecraft mc) {
+			return count(mc, Items.POTION, Items.SPLASH_POTION, Items.LINGERING_POTION);
+		}
+
+		@Override
+		public boolean available(Minecraft mc) {
+			return super.available(mc) && !(hideZero.getBool() && total(mc) == 0);
+		}
+
+		@Override
+		protected String[] lines(Minecraft mc) {
+			return new String[]{"Potions: " + total(mc)};
+		}
+	}
+
 	public static final class ArrowCounter extends TextHud {
 		private final Setting onlyBow = bool("onlyBow", "Only while holding a bow or crossbow", false);
 
