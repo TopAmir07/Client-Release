@@ -34,7 +34,6 @@ final class LockedMods {
 		add(out, "locatorbar", "Locator Bar", "Custom locator-bar display; planned.");
 		add(out, "stickynotes", "Sticky Notes", "In-game notes pinned to the HUD; planned.");
 		add(out, "itemtracker", "Item Tracker", "Tracks selected item changes; planned.");
-		add(out, "potioncounter", "Potion Counter", "Counts selected potion items; planned.");
 		add(out, "cooldowns", "Cooldowns", "Item cooldown HUD; planned.");
 		add(out, "tiertagger", "Tier Tagger", "Tier labels where supported; planned.");
 		add(out, "tabeditor", "Tab Editor", "Custom player-list layout; planned.");
