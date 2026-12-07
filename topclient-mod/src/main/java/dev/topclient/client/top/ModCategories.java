@@ -46,7 +46,7 @@ public final class ModCategories {
 				"locked:replay", "clover:chatstyle", "clover:chatfilter", "clover:compactchat");
 		put(PVP, "clover:itemphysics", "clover:capephysics", "clover:oldanimations", "locked:oldanimations");
 		put(HUD, "locked:packdisplay", "locked:inventoryhud", "locked:actionbar", "locked:locatorbar", "locked:stickynotes",
-				"locked:itemtracker", "locked:potioncounter", "locked:cooldowns", "locked:tiertagger", "locked:tabeditor",
+				"locked:itemtracker", "locked:cooldowns", "locked:tiertagger", "locked:tabeditor",
 				"locked:teamview", "locked:pvpinfo");
 		put(PVP, "locked:damagetint", "locked:hitbox", "locked:glintcolorizer", "locked:shinypots", "locked:2ditems",
 				"locked:3dskins", "locked:viewangles", "locked:speclook", "locked:fovchanger", "locked:menublur",
