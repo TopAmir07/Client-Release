@@ -267,3 +267,15 @@ body:not(.corners-round):not(.corners-square) .sc-tc, body:not(.corners-round):n
 .sc-themes button:hover,.sc-themes button.on { color:var(--tx); border-color:var(--ac); background:var(--acs); }
 .sc-themes button i { width:9px; height:9px; border-radius:50%; box-shadow:0 0 0 1px rgba(255,255,255,.16); }
 @media (max-width:760px) { .sc-themes { gap:4px; } .sc-themes > span { width:100%; } }
+
+/* Home screen hit-testing hardening:
+   Keep the 3D showcase layer from sitting on top of launcher controls.
+   Only the actual account buttons and the skin stage accept pointer input. */
+.sc-row { pointer-events: none; }
+.sc-row .sc-alt, .sc-row .sc-add { pointer-events: auto; }
+.sc-me { pointer-events: none; }
+.sc-me .sv-stage { pointer-events: auto; }
+.sc-info, .sc-recent { z-index: 6; pointer-events: auto; }
+.sc-info button, .sc-recent button { pointer-events: auto; }
+.welcome { position: relative; z-index: 1; pointer-events: auto; }
+.welcome button { pointer-events: auto; }
