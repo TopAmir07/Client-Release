@@ -62,7 +62,6 @@ final class LockedMods {
 		add(out, "mobsize", "Mob Size", "Displays mob size information; planned.");
 		add(out, "scrollabletooltips", "Scrollable Tooltips", "Scrollable item tooltips; planned.");
 		add(out, "itemcustomizer", "Item Customizer", "Client-side item display customization; planned.");
-		add(out, "momentum", "Momentum", "Movement statistics display; planned.");
 		add(out, "screenshotuploader", "Screenshot Uploader", "Needs a configured upload provider; not available yet.");
 		add(out, "nickhider", "Nick Hider", "Local name-hiding options; planned.");
 		add(out, "autotexthotkey", "Auto Text Hotkey", "Hotkey text insertion; planned.");
