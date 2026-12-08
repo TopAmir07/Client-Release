@@ -432,6 +432,31 @@ public final class MoreModules {
 	}
 
 
+	public static final class Momentum extends TextHud {
+		private final Setting kmh = bool("kmh", "Show km/h", true);
+		private final Setting decimals = bool("decimals", "Show decimal places", true);
+
+		public Momentum() {
+			super("momentum", "Momentum", "Shows your current horizontal movement speed.", 50, 112);
+			isNew = true;
+		}
+
+		@Override
+		protected String[] lines(Minecraft mc) {
+			if (mc.player == null) {
+				return new String[]{"Speed: 0.0 m/s"};
+			}
+			double speed = mc.player.getDeltaMovement().horizontalDistance() * 20.0;
+			String format = decimals.getBool() ? "%.1f" : "%.0f";
+			String value = String.format(Locale.ROOT, format, speed);
+			if (kmh.getBool()) {
+				String converted = String.format(Locale.ROOT, format, speed * 3.6);
+				return new String[]{"Speed: " + value + " m/s (" + converted + " km/h)"};
+			}
+			return new String[]{"Speed: " + value + " m/s"};
+		}
+	}
+
 	public static final class PingGraph extends HudModule {
 		private final Setting graphWidth = number("graphWidth", "Graph width", 100, 300, 10, 180);
 		private final Setting graphHeight = number("graphHeight", "Graph height", 16, 60, 2, 32);
