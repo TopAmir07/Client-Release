@@ -3,6 +3,7 @@ package dev.topclient.client.clover.module;
 import dev.topclient.client.clover.ui.Gfx;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.world.entity.EquipmentSlot;
