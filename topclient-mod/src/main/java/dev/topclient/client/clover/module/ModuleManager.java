@@ -76,6 +76,7 @@ public final class ModuleManager {
 		add(new MoreModules.CompassBar());
 		add(new MoreModules.WorldTime());
 		add(new MoreModules.Weather());
+		add(new MoreModules.PingGraph());
 		add(new MoreModules.DurabilityAlert());
 		add(new ChatModules.InfiniteChat());
 		add(new MotionBlur());
