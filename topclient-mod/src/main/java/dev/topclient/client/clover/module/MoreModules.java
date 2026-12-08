@@ -430,6 +430,88 @@ public final class MoreModules {
 		}
 	}
 
+
+	public static final class PingGraph extends HudModule {
+		private final Setting graphWidth = number("graphWidth", "Graph width", 100, 300, 10, 180);
+		private final Setting graphHeight = number("graphHeight", "Graph height", 16, 60, 2, 32);
+		private final Setting maxPing = number("maxPing", "Graph scale (ms)", 100, 1000, 50, 300);
+		private final Setting showCurrent = bool("showCurrent", "Show current ping", true);
+		private final int[] samples = new int[60];
+		private int count;
+		private int cursor;
+		private int ticks;
+		private int current = -1;
+		private Object connection;
+
+		public PingGraph() {
+			super("pinggraph", "Ping Graph", "A live graph of your server latency, sampled four times per second.", 50, 90);
+			isNew = true;
+		}
+
+		@Override
+		public void onTick(Minecraft mc) {
+			if (mc.getConnection() != connection) {
+				connection = mc.getConnection();
+				count = 0;
+				cursor = 0;
+				current = -1;
+				ticks = 0;
+			}
+			if (++ticks < 5) {
+				return;
+			}
+			ticks = 0;
+			if (mc.player == null || mc.getConnection() == null || mc.isLocalServer()) {
+				current = -1;
+				return;
+			}
+			PlayerInfo info = mc.getConnection().getPlayerInfo(mc.player.getUUID());
+			current = info == null ? -1 : info.getLatency();
+			if (current >= 0) {
+				samples[cursor] = current;
+				cursor = (cursor + 1) % samples.length;
+				count = Math.min(count + 1, samples.length);
+			}
+		}
+
+		@Override
+		public int width(Minecraft mc) {
+			return graphWidth.getInt();
+		}
+
+		@Override
+		public int height(Minecraft mc) {
+			return graphHeight.getInt() + (showCurrent.getBool() ? 12 : 0);
+		}
+
+		@Override
+		public boolean available(Minecraft mc) {
+			return mc.player != null && mc.getConnection() != null && !mc.isLocalServer();
+		}
+
+		@Override
+		protected void draw(GuiGraphicsExtractor ctx, Minecraft mc) {
+			int w = width(mc);
+			int h = graphHeight.getInt();
+			ctx.fill(0, h - 1, w, h, 0x66555555);
+			if (count > 0) {
+				for (int x = 0; x < w; x++) {
+					int sampleIndex = Math.max(0, count - 1 - (w - 1 - x) * count / w);
+					if (sampleIndex >= count) {
+						continue;
+					}
+					int value = samples[Math.floorMod(cursor - count + sampleIndex, samples.length)];
+					int bar = Math.max(1, Math.min(h, Math.round((float) value / maxPing.getInt() * h)));
+					ctx.fill(x, h - bar, x + 1, h, colorAt(x));
+				}
+			}
+			if (showCurrent.getBool()) {
+				String label = current < 0 ? "Ping: -" : "Ping: " + current + " ms";
+				line(ctx, label, 0, h + 2);
+			}
+		}
+	}
+
 	static String lower(String s) {
 		return s.toLowerCase(Locale.ROOT);
 	}
