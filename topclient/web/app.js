@@ -161,8 +161,16 @@ function drawHead(img, size = 30) {
 // ---------- top bar ----------
 const TABS = [['home', 'PLAY'], ['profiles', 'PROFILES'], ['mods', 'MODS'], ['skins', 'SKINS'], ['settings', 'SETTINGS']];
 function buildTabs() {
-  $('#tabs').innerHTML = TABS.map(([k, n]) => `<button data-p="${k}">${n}</button>`).join('');
-  $$('#tabs button').forEach(b => b.onclick = () => go(b.dataset.p));
+  const nav = $('#tabs');
+  if (!nav) return;
+  nav.innerHTML = TABS.map(([k, n]) => `<button type="button" data-p="${k}" aria-label="${n}">${n}</button>`).join('');
+  // Delegate once on the stable nav element. Re-rendering its children cannot drop handlers.
+  nav.addEventListener('click', e => {
+    const button = e.target.closest('button[data-p]');
+    if (!button || !nav.contains(button)) return;
+    e.preventDefault();
+    go(button.dataset.p);
+  });
 }
 async function renderAcct() {
   const a = activeAcc(), el = $('#acct');
@@ -307,8 +315,12 @@ const crashSeen = new Set();
 const PAGES = {};
 let NAV_SEQ = 0;
 async function go(page, quiet) {
+  if (typeof PAGES[page] !== 'function') {
+    toast('Saved launcher page was unavailable; returning to Play.', 'err');
+    page = 'home';
+  }
   const render = PAGES[page];
-  if (typeof render !== 'function') { toast('This launcher page is not available: ' + String(page), 'err'); return; }
+  if (typeof render !== 'function') { toast('The Play page could not be loaded.', 'err'); return; }
   const seq = ++NAV_SEQ;
   PAGE = page;
   $('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.p === page));
@@ -320,6 +332,13 @@ async function go(page, quiet) {
   try {
     await render(el);
     if (seq !== NAV_SEQ || !el.isConnected) return;
+    if (page !== 'home') {
+      const back = document.createElement('div');
+      back.className = 'page-backbar';
+      back.innerHTML = `<button type="button" class="page-back" aria-label="Back to Play"><span aria-hidden="true">←</span> Back to Play</button><span>${esc(TABS.find(([key]) => key === page)?.[1] || page.toUpperCase())}</span>`;
+      back.querySelector('button').addEventListener('click', () => go('home'));
+      el.prepend(back);
+    }
     v.scrollTop = keep;
   } catch (e) {
     if (seq !== NAV_SEQ || !el.isConnected) return;
@@ -894,6 +913,13 @@ async function boot() {
   renderAcct(); renderDock(); go(set('startPage', 'home')); poll();
   setInterval(() => api('/api/ping').catch(() => {}), 20000);
   startUpdates();
-  addEventListener('keydown', e => { if (e.ctrlKey && /^[1-5]$/.test(e.key)) { e.preventDefault(); go(TABS[+e.key - 1][0]); } });
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && PAGE !== 'home' && !$('.scrim') && !$('.menu')) {
+      e.preventDefault();
+      go('home');
+      return;
+    }
+    if (e.ctrlKey && /^[1-5]$/.test(e.key)) { e.preventDefault(); go(TABS[+e.key - 1][0]); }
+  });
 }
 addEventListener('DOMContentLoaded', boot);
