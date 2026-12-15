@@ -324,3 +324,33 @@ html, body { isolation: isolate; }
 #view button, #view input, #view select, #view textarea,
 #side button, #top button, #dock button,
 .scrim, .scrim button, .menu, .menu button { pointer-events: auto; }
+
+
+/* Launcher navigation + WebView2 hit-testing guard */
+#mid { isolation: isolate; }
+#view { position: relative; z-index: 2; min-width: 0; pointer-events: auto; }
+#view > .page { position: relative; z-index: 1; pointer-events: auto; }
+#view > .page::before, #view > .page::after { pointer-events: none; }
+#top, #dock, #side, #view { -webkit-app-region: no-drag; }
+#top button, #dock button, #side button, #view button,
+#view input, #view select, #view textarea { pointer-events: auto; }
+.page-backbar {
+  display: flex; align-items: center; gap: 12px;
+  min-height: 34px; margin: -12px 0 20px;
+  color: var(--mut); font: 600 11px/1 var(--disp);
+  letter-spacing: .16em; text-transform: uppercase;
+}
+.page-back {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 32px; padding: 0 11px;
+  color: var(--tx); background: var(--s2);
+  border: 1px solid var(--line2); border-radius: var(--rad);
+  font: 600 11px/1 var(--disp); letter-spacing: .1em;
+  cursor: pointer; transition: background .15s, border-color .15s, transform .15s;
+}
+.page-back:hover { background: var(--s3); border-color: var(--ac); transform: translateX(-2px); }
+.page-back:active { transform: translateX(0) scale(.98); }
+.page-back:focus-visible, #tabs button:focus-visible,
+#play:focus-visible, #dockProf:focus-visible {
+  outline: 2px solid var(--ac); outline-offset: 3px;
+}
