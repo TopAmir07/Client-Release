@@ -323,7 +323,7 @@ async function go(page, quiet) {
   if (typeof render !== 'function') { toast('The Play page could not be loaded.', 'err'); return; }
   const seq = ++NAV_SEQ;
   PAGE = page;
-  $('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.p === page));
+  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.p === page));
   const v = $('#view'); const keep = quiet ? v.scrollTop : 0;
   const el = document.createElement('div'); el.className = 'page' + (page === 'home' && activeAcc() ? ' page-stage' : '');
   if (quiet) { el.style.animation = 'none'; el.classList.add('quiet'); }
@@ -393,12 +393,12 @@ PAGES.home = async el => {
     ${set('showRecent', true) ? `<aside class="sc-recent"><div class="kicker">Jump back in</div>${recent.map(x => `<button class="sc-pr ${p && p.id === x.id ? 'on' : ''}" data-id="${esc(x.id)}">${profIcon(x)}<div><b>${esc(x.name)}</b><small>${loaderName(x.loader)} ${esc(realMC(x))} · ${isRunning(x.id) ? 'running' : x.lastPlayed ? ago(x.lastPlayed) : 'never played'}</small></div></button>`).join('')}<button class="sc-pr new" id="scNew">${I.plus}<div><b>New profile</b><small>Any version, Fabric or Vanilla</small></div></button></aside>` : ''}
   </div>`;
   // Quick theme presets on the Play screen; custom colours are cleared so each preset is exact.
-  $('[data-home-theme]', el).forEach(b => b.onclick = async () => {
+  $$('[data-home-theme]', el).forEach(b => b.onclick = async () => {
     const theme = b.dataset.homeTheme;
     if (!Object.prototype.hasOwnProperty.call(THEMES, theme)) return;
     S.settings.theme = theme; S.settings.colors = null; S.settings.accent = '';
     applyLook();
-    $('[data-home-theme]', el).forEach(x => x.classList.toggle('on', x === b));
+    $$('[data-home-theme]', el).forEach(x => x.classList.toggle('on', x === b));
     try { await api('/api/settings', { theme, colors: null, accent: null }); }
     catch (e) { toast(e.message, 'err'); }
   });
@@ -624,8 +624,8 @@ PAGES.mods = async el => {
       <button class="mr-cat ${MODS.cat ? '' : 'on'}" data-c="">All</button>${cats().map(([k, n]) => `<button class="mr-cat ${MODS.cat === k ? 'on' : ''}" data-c="${k}">${n}</button>`).join('')}</div>
       <div class="mr-box"><div class="mr-h">Fits this profile</div><small>Minecraft ${esc(realMC(p))}${MODS.kind === 'mod' ? ' · Fabric' : MODS.kind === 'shader' ? ' · Iris' : ''}</small></div>
       ${MODS.kind === 'mod' ? '<div class="mr-box"><div class="mr-h">TopClient picks · 26.2</div><small>Verified Fabric client mods for Minecraft 26.2. Open a project to check the exact compatible version before installing. HUD mods may overlap, so choose the features you want.</small>' + TOPCLIENT_PICKS.map(x => '<button class="mr-cat mr-pick" data-pick="' + esc(x.id) + '"><b>' + esc(x.name) + '</b><small>' + esc(x.note) + '</small></button>').join('') + '</div>' : ''}`;
-    $('[data-c]', side).forEach(b => b.onclick = () => { MODS.cat = b.dataset.c; MODS.offset = 0; drawSide(); load(); });
-    $('[data-pick]', side).forEach(b => b.onclick = () => project(b.dataset.pick));
+    $$('[data-c]', side).forEach(b => b.onclick = () => { MODS.cat = b.dataset.c; MODS.offset = 0; drawSide(); load(); });
+    $$('[data-pick]', side).forEach(b => b.onclick = () => project(b.dataset.pick));
   };
   const drawBar = () => {
     if (MODS.tab !== 'browse') { bar.innerHTML = ''; return; }
